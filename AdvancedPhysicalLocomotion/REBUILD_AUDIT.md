@@ -94,3 +94,16 @@ godot --headless --path . --script res://tests/run_core_tests.gd
 ```
 
 Cette session ne dispose pas du moteur Godot pour exécuter la scène ou le script. Les corrections sont donc enregistrées et inspectées statiquement, mais elles ne sont pas déclarées validées en runtime. Les tests mathématiques et surtout les essais Jolt doivent être exécutés avant fusion vers `main`.
+
+
+## 8. Correctif de construction des corps (après premier essai utilisateur)
+
+Le premier essai dans Godot 4.7.2 a montré un personnage couché au sol, alors que le HUD indiquait encore `Fallen: false`. Le centre de masse affiché était `(0.97, 0.61, 15.03)`, alors que le personnage de laboratoire est créé à `(0, 0.02, 8)`.
+
+Cause trouvée dans `APLPhysicalSkeleton` : les segments et les articulations recevaient une transformation `global_transform` avant d'être ajoutés à leur parent. Comme leur position de référence est déjà exprimée dans l'espace local du personnage, cette méthode risquait d'appliquer une seconde fois la transformation du personnage lors de l'ajout dans l'arbre.
+
+Correctif appliqué sur `rebuild/locomotion-v1` :
+- les segments reçoivent désormais `transform = body_local_xform` avant `add_child`;
+- les articulations reçoivent leur ancre locale avec `transform`, sans multiplier une deuxième fois par `spawn_transform`.
+
+Ce correctif vise directement le décalage spatial visible dans le HUD. Il doit encore être confirmé dans le moteur en vérifiant que le centre de masse revient près de la position de spawn, puis en observant si le personnage tient debout. Ce n'est pas encore une validation de stabilité.
