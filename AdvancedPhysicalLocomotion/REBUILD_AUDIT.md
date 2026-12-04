@@ -73,3 +73,24 @@ Une étape ne sera déclarée fonctionnelle qu'après exécution des tests corre
 ## 6. État de cet audit
 
 Audit statique du contenu GitHub terminé. Aucun fichier source ni aucune animation d'origine n'a été modifié. La branche de reconstruction est séparée de `main`.
+
+
+## 7. Première passe de correction (branche de reconstruction)
+
+Les modifications suivantes sont enregistrées sur `rebuild/locomotion-v1` :
+
+- **IK des bras** : résolution à deux segments corrigée avec la loi des cosinus. Le coude reste du côté de flexion observé, les longueurs du bras et de l'avant-bras sont respectées, la main atteint la cible si elle est accessible et la cible est bornée si elle ne l'est pas.
+- **Contacts physiques** : les normales de contact locales sont converties dans le repère monde avant de classer un contact comme sol ou mur. Les références de dernier collider sont réinitialisées à chaque pas physique.
+- **Foot locking** : l'ancrage ne démarre que si le rayon voit le sol ET que le pied physique rapporte un vrai contact. La correction est horizontale, amortie et plafonnée par des paramètres Inspector. L'ancrage est relâché dès que le contact physique disparaît; un rayon qui voit encore le sol ne suffit plus à retenir un pied en phase de balancement.
+- **Paramètres** : `foot_lock_kp`, `foot_lock_kd` et `foot_lock_max_force` sont centralisés dans `APLPhysicsSettings`.
+- **Tests mathématiques** : `tests/run_core_tests.gd` vérifie cinq invariants pour l'IK des bras et les contrôleurs PD.
+
+### Validation à exécuter
+
+Depuis la racine du projet, avec Godot 4.7.x :
+
+```powershell
+godot --headless --path . --script res://tests/run_core_tests.gd
+```
+
+Cette session ne dispose pas du moteur Godot pour exécuter la scène ou le script. Les corrections sont donc enregistrées et inspectées statiquement, mais elles ne sont pas déclarées validées en runtime. Les tests mathématiques et surtout les essais Jolt doivent être exécutés avant fusion vers `main`.
