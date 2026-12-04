@@ -40,6 +40,6 @@ static func solve_two_bone(
 	return {
 		"elbow": solved_elbow,
 		"hand": solved_hand,
-		"reachable": to_target.length() <= total_length,
-		"bend": joint_angle,
+		"reachable": reachable,
+		"bend": acos(clampf(along / maxf(upper_length, 0.001), -1.0, 1.0)),
 	}
