@@ -405,45 +405,53 @@ func _apply_support_and_balance(delta: float) -> void:
 
 
 func _update_foot_locks(left_foot: APLBodySegment, right_foot: APLBodySegment) -> void:
-	var left_origin := skeleton.global_transform * skeleton.get_bone_global_pose(
-		skeleton.find_bone(&"foot_l")).origin
-	var right_origin := skeleton.global_transform * skeleton.get_bone_global_pose(
-		skeleton.find_bone(&"foot_r")).origin
-	_left_floor_ray.global_position = left_origin + Vector3(0.0, 0.55, 0.0)
-	_right_floor_ray.global_position = right_origin + Vector3(0.0, 0.55, 0.0)
+	if left_foot != null:
+		_left_floor_ray.global_position = left_foot.global_position + Vector3.UP * 0.55
+		_left_floor_ray.force_raycast_update()
+	_update_one_foot_lock(left_foot, _left_floor_ray, true)
 
-	_update_one_foot_lock(left_foot, _left_floor_ray, _left_ground_lock,
-		_left_lock_active)
-	_update_one_foot_lock(right_foot, _right_floor_ray, _right_ground_lock,
-		_right_lock_active)
+	if right_foot != null:
+		_right_floor_ray.global_position = right_foot.global_position + Vector3.UP * 0.55
+		_right_floor_ray.force_raycast_update()
+	_update_one_foot_lock(right_foot, _right_floor_ray, false)
 
 
-func _update_one_foot_lock(foot: APLBodySegment, ray: RayCast3D,
-		lock_position: Vector3, lock_active: bool) -> void:
+## A foot is anchored only while the physics body reports a real ground contact.
+## Losing contact releases the anchor immediately, so a swing foot is never pulled
+## back toward an old plant merely because a ray can still see the floor.
+func _update_one_foot_lock(foot: APLBodySegment, ray: RayCast3D, left_side: bool) -> void:
 	if foot == null:
 		return
-	if ray.is_colliding():
-		var point: Vector3 = ray.get_collision_point()
-		if not lock_active and absf(point.y - foot.global_position.y) < 0.20:
-			if foot == physical_skeleton.get_segment(&"foot_l"):
-				_left_ground_lock = point
-				_left_lock_active = true
-			else:
-				_right_ground_lock = point
-				_right_lock_active = true
-			lock_active = true
-		if lock_active:
-			lock_position = _left_ground_lock if foot == physical_skeleton.get_segment(&"foot_l") else _right_ground_lock
-			var position_error := lock_position - foot.global_position
-			var velocity_error := foot.linear_velocity
-			var lock_force := position_error * 900.0 - velocity_error * 180.0
-			foot.queue_virtual_force(lock_force)
 
-	if not ray.is_colliding():
-		if foot == physical_skeleton.get_segment(&"foot_l"):
+	var locked := _left_lock_active if left_side else _right_lock_active
+	if not ray.is_colliding() or not foot.has_ground_contact:
+		if left_side:
 			_left_lock_active = false
 		else:
 			_right_lock_active = false
+		return
+
+	if not locked:
+		var ground_point := foot.ground_contact_point
+		var anchor := Vector3(foot.global_position.x, ground_point.y + 0.032, foot.global_position.z)
+		if left_side:
+			_left_ground_lock = anchor
+			_left_lock_active = true
+		else:
+			_right_ground_lock = anchor
+			_right_lock_active = true
+
+	var anchor_position := _left_ground_lock if left_side else _right_ground_lock
+	var horizontal_error := anchor_position - foot.global_position
+	horizontal_error.y = 0.0
+	var horizontal_velocity := foot.linear_velocity
+	horizontal_velocity.y = 0.0
+	var correction := horizontal_error * physics_settings.foot_lock_kp \
+		- horizontal_velocity * physics_settings.foot_lock_kd
+	var force_limit := physics_settings.foot_lock_max_force
+	if force_limit > 0.0 and correction.length() > force_limit:
+		correction = correction.normalized() * force_limit
+	foot.queue_virtual_force(correction)
 
 
 func _center_of_mass() -> Vector3:
