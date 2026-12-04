@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="LocomotionConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://AdvancedLocomotion/Config/locomotion_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
+database_path = "res://AdvancedLocomotion/Baked/motion_database.bin"

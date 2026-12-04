@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="APLAnimationSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://AdvancedPhysicalLocomotion/Configuration/animation_settings.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+sample_fps = 30.0
+pose_weight = 1.4
+bone_velocity_weight = 0.75
+trajectory_weight = 2.2
+continuity_bias = 0.18
+clip_switch_penalty = 0.08
+search_interval = 0.08
+switch_cost_threshold = 0.12
+pose_blend_time = 0.16

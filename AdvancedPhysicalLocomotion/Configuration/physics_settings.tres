@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="APLPhysicsSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://AdvancedPhysicalLocomotion/Configuration/physics_settings.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+physics_ticks_per_second = 120
+solver_max_iterations = 16
+enable_lod = true
+lod_full_distance = 18.0
+lod_simplified_distance = 35.0
+total_body_mass = 75.0
+foot_friction = 1.15
+body_friction = 0.55
+linear_damping = 0.15
+angular_damping = 0.8
+global_muscle_strength = 1.0

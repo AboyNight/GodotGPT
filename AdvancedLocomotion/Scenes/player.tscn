@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://AdvancedLocomotion/Character/character_controller.gd" id="1_character"]
+[ext_resource type="PackedScene" path="res://Animation/Human Basic Motions FREE/Models/HumanM_Model.fbx" id="2_model"]
+[ext_resource type="Resource" path="res://AdvancedLocomotion/Config/default_locomotion.tres" id="3_config"]
+
+[sub_resource type="CapsuleShape3D" id="capsule"]
+radius = 0.32
+height = 1.75
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_character")
+config = ExtResource("3_config")
+camera_rig_path = NodePath("../CameraRig")
+floor_snap_length = 0.4
+floor_max_angle = 0.87
+floor_stop_on_slope = true
+safe_margin = 0.002
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("capsule")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
