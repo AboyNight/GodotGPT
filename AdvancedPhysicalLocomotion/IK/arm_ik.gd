@@ -10,24 +10,32 @@ static func solve_two_bone(
 	lower_length: float
 ) -> Dictionary:
 	var to_target := target - shoulder
-	var total_length := upper_length + lower_length
-	var target_length := clampf(to_target.length(), absf(upper_length - lower_length) + 0.001,
-		total_length - 0.001)
+	var raw_distance := to_target.length()
+	var total_length := maxf(upper_length + lower_length, 0.001)
+	var min_distance := absf(upper_length - lower_length) + 0.001
+	var max_distance := maxf(total_length - 0.001, min_distance)
+	var target_distance := clampf(raw_distance, min_distance, max_distance)
 	var target_direction := to_target.normalized()
-	var base_elbow := elbow
-	var bend_axis := target_direction.cross((elbow - shoulder).normalized())
-	if bend_axis.length_squared() < 0.0001:
-		bend_axis = target_direction.cross(Vector3.UP)
-	bend_axis = bend_axis.normalized()
+	if target_direction.length_squared() < 0.0001:
+		target_direction = (hand - shoulder).normalized()
+	if target_direction.length_squared() < 0.0001:
+		target_direction = Vector3.FORWARD
 
-	var cos_elbow := (upper_length * upper_length + lower_length * lower_length - target_length * target_length) \
-		/ (2.0 * upper_length * lower_length)
-	cos_elbow = clampf(cos_elbow, -1.0, 1.0)
-	var joint_angle := acos(cos_elbow)
-	var elbow_height := upper_length * sin(joint_angle * 0.5)
-	var center_distance := sqrt(maxf(upper_length * upper_length - elbow_height * elbow_height, 0.0))
-	var solved_elbow := shoulder + target_direction * center_distance + bend_axis * elbow_height
-	var solved_hand := solved_elbow + (target_direction * lower_length).rotated(bend_axis, joint_angle)
+	# Keep the elbow on the same anatomical bending side as its current pose.
+	var bend_direction := elbow - shoulder
+	bend_direction -= target_direction * bend_direction.dot(target_direction)
+	if bend_direction.length_squared() < 0.0001:
+		var fallback_axis := Vector3.UP if absf(target_direction.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+		bend_direction = fallback_axis - target_direction * fallback_axis.dot(target_direction)
+	bend_direction = bend_direction.normalized()
+
+	# Law of cosines: locate the elbow on the circle around the shoulder-target axis.
+	var along := (upper_length * upper_length - lower_length * lower_length
+		+ target_distance * target_distance) / (2.0 * target_distance)
+	var height := sqrt(maxf(upper_length * upper_length - along * along, 0.0))
+	var solved_elbow := shoulder + target_direction * along + bend_direction * height
+	var solved_hand := shoulder + target_direction * target_distance
+	var reachable := raw_distance <= total_length and raw_distance >= min_distance
 
 	return {
 		"elbow": solved_elbow,
