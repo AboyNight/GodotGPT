@@ -59,6 +59,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	has_wall_contact = false
 	total_contact_impulse = Vector3.ZERO
 	last_contact_collider = null
+	last_ground_collider = null
+	last_wall_collider = null
 
 	var best_ground_ny := -1.0
 	var best_wall_score := -1.0
@@ -67,7 +69,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	for i in contact_count:
 		var local_pos := state.get_contact_local_position(i)
 		var world_pos := xform * local_pos
-		var normal := state.get_contact_local_normal(i)
+		# Contact normals are returned in this body's local space; convert before classifying world-up ground contacts.
+		var normal := (xform.basis * state.get_contact_local_normal(i)).normalized()
 		var impulse := state.get_contact_impulse(i)
 		var collider := state.get_contact_collider_object(i)
 		total_contact_impulse += impulse
