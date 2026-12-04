@@ -72,3 +72,7 @@ extends Resource
 @export_range(0.2, 3.0, 0.1) var balance_correction_gain: float = 1.0
 @export_range(0.5, 4.0, 0.1) var fall_recovery_delay: float = 1.15
 @export_range(0.5, 4.0, 0.1) var standup_duration: float = 1.45
+@export_group("Foot Contact Locking")
+@export_range(0.0, 4000.0, 25.0) var foot_lock_kp: float = 900.0
+@export_range(0.0, 500.0, 5.0) var foot_lock_kd: float = 180.0
+@export_range(0.0, 2500.0, 25.0) var foot_lock_max_force: float = 900.0
