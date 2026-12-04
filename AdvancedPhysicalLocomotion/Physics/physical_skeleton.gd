@@ -200,7 +200,11 @@ func _make_segment(
 	seg.mass = settings.total_body_mass * float(SEGMENT_MASS_FRACTIONS.get(seg_name, 0.02))
 	seg.effective_inertia = maxf(0.004, seg.mass * inertia_radius * inertia_radius)
 	seg.set_meta(&"rest_world_local", body_local_xform)
-	seg.global_transform = spawn_transform * body_local_xform
+	# body_local_xform is already expressed in the character's local space.
+	# This node is parented under PhysicalSkeleton -> Character, so assign LOCAL
+	# transform here. Setting global_transform before add_child() would treat the
+	# character transform as local and apply the character offset a second time.
+	seg.transform = body_local_xform
 
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
@@ -320,7 +324,9 @@ func _create_joint(
 
 	var j := Generic6DOFJoint3D.new()
 	j.name = String(joint_name)
-	j.global_transform = spawn_transform * Transform3D(anchor_rest.basis.orthonormalized(), anchor_rest.origin)
+	# Joint anchor is in skeleton/character-local space. Use local transform
+	# before parenting; global_transform here would double the spawn transform.
+	j.transform = Transform3D(anchor_rest.basis.orthonormalized(), anchor_rest.origin)
 
 	# Lock linear translation, enable anatomical angular limits
 	for axis_flag_set in [
